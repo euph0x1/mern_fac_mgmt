@@ -1,10 +1,27 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 const TimetableForm = ({ facultyList, addTimetableEntry }) => {
   const [faculty, setFaculty] = useState("");
   const [subject, setSubject] = useState("");
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
+  const [fetchedFaculties, setFetchedFaculties] = useState([]);
+
+  // Ensure dropdown shows up-to-date faculties even if parent doesn't pass them
+  useEffect(() => {
+    const shouldFetch = !facultyList || facultyList.length === 0;
+    if (!shouldFetch) return;
+    const load = async () => {
+      try {
+        const res = await fetch("http://localhost:5000/api/faculties");
+        const data = await res.json();
+        setFetchedFaculties(Array.isArray(data) ? data : []);
+      } catch (e) {
+        setFetchedFaculties([]);
+      }
+    };
+    load();
+  }, [facultyList]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -21,8 +38,8 @@ const TimetableForm = ({ facultyList, addTimetableEntry }) => {
       <h3>Add Timetable Entry</h3>
       <select value={faculty} onChange={(e) => setFaculty(e.target.value)}>
         <option value="">Select Faculty</option>
-        {facultyList.map((f, i) => (
-          <option key={i} value={f.name}>
+        {(facultyList && facultyList.length > 0 ? facultyList : fetchedFaculties).map((f, i) => (
+          <option key={f._id || i} value={f.name}>
             {f.name}
           </option>
         ))}
